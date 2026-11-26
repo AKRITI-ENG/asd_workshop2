@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Razorpay Test</title>
+</head>
+<body style="font-family: sans-serif; max-width: 400px; margin: 60px auto;">
+  <h2>Razorpay Test Payment</h2>
+  <input id="amount" type="number" value="100" /> INR
+  <button id="payBtn">Pay</button>
+  <p id="result"></p>
+
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+    const result = document.getElementById("result");
+
+    document.getElementById("payBtn").onclick = async () => {
+      const amount = document.getElementById("amount").value;
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount }),
+      });
+      const data = await res.json();
+      if (!data.success) return (result.textContent = data.message);
+
+      const rzp = new Razorpay({
+        key: data.key,
+        amount: data.order.amount,
+        currency: data.order.currency,
+        order_id: data.order.id,
+        name: "Test Store",
+        handler: async (response) => {
+          const v = await fetch("/api/payments/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(response),
+          });
+          const out = await v.json();
+          result.textContent = out.message;
+        },
+      });
+      rzp.open();
+    };
+  </script>
+</body>
+</html>
